@@ -87,6 +87,31 @@ $submit_as_customer = isset($_POST['submit_as_customer']) ? true : false;
 // Load statuses
 require_once(HESK_PATH . 'inc/statuses.inc.php');
 
+// Approval statuses ("Aprovado DDH", "Aprovado Auditoria", "Aprovado Diretoria"):
+// approvers usually have nothing to add, so an empty message gets a default text
+// instead of blocking the status change.
+if ( ! strlen($message) && ! $submit_as_customer && ! isset($_POST['save_reply']))
+{
+    // Fixed texts per status name (lowercase); any other "Aprovado ..." gets the generic text
+    $approval_messages = array(
+        'aprovado auditoria' => 'Autorizado!!',
+        'aprovado ddh'       => 'Validado!',
+    );
+
+    foreach ($hesk_settings['statuses'] as $id => $data)
+    {
+        $status_name = trim($data['name']);
+
+        if (isset($_POST['submit_as-' . $id]) && stripos($status_name, 'Aprovado') === 0)
+        {
+            $key = strtolower($status_name);
+            $text = isset($approval_messages[$key]) ? $approval_messages[$key] : 'Solicitação aprovada (' . $status_name . ').';
+            $message = hesk_input($text);
+            break;
+        }
+    }
+}
+
 if (strlen($message))
 {
     $message_html = $message;
