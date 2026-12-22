@@ -181,6 +181,37 @@ function hesk_get_status_name($status)
 } // END hesk_get_status_name()
 
 
+// Default reply text recorded when a ticket is approved ("Aprovado ...") without a
+// typed message, through "Enviar como" or the ticket's Status field.
+// Returns '' for any other status. Matched by name so status IDs can change freely.
+function hesk_get_approval_auto_message($status)
+{
+    global $hesk_settings;
+
+    if ( ! isset($hesk_settings['statuses'][$status]['name']))
+    {
+        return '';
+    }
+
+    $status_name = trim($hesk_settings['statuses'][$status]['name']);
+
+    if (stripos($status_name, 'Aprovado') !== 0)
+    {
+        return '';
+    }
+
+    // Fixed texts per status name (lowercase); other "Aprovado ..." get the generic text
+    $approval_messages = array(
+        'aprovado auditoria' => 'Autorizado!!',
+        'aprovado ddh'       => 'Validado!',
+    );
+
+    $key = strtolower($status_name);
+
+    return isset($approval_messages[$key]) ? $approval_messages[$key] : 'Solicitação aprovada (' . $status_name . ').';
+} // END hesk_get_approval_auto_message()
+
+
 function hesk_get_admin_ticket_status($status, $append = '')
 {
     return hesk_get_ticket_status($status, $append, 0);

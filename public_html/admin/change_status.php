@@ -119,6 +119,31 @@ if (hesk_dbAffectedRows() != 1)
 	hesk_error("$hesklang[int_error]: $hesklang[trackID_not_found].");
 }
 
+// Approval statuses ("Aprovado Auditoria", "Aprovado DDH", ...) also record a staff reply
+// with the default approval text, the same one "Enviar como" uses with an empty message.
+// The customer is not e-mailed: changing the Status field never notifies.
+$approval_message = hesk_get_approval_auto_message($status);
+if ($approval_message !== '')
+{
+    $result = hesk_dbQuery("SELECT `id`, `firstreplyby` FROM `".hesk_dbEscape($hesk_settings['db_pfix'])."tickets` WHERE `trackid`='".hesk_dbEscape($trackingID)."' LIMIT 1");
+    $approved_ticket = hesk_dbFetchAssoc($result);
+
+    $approval_message = hesk_input($approval_message);
+
+    hesk_dbQuery("INSERT INTO `".hesk_dbEscape($hesk_settings['db_pfix'])."replies` (`replyto`,`name`,`message`,`message_html`,`dt`,`attachments`,`staffid`) VALUES (".intval($approved_ticket['id']).",'".hesk_dbEscape(addslashes($_SESSION['name']))."','".hesk_dbEscape($approval_message)."','".hesk_dbEscape($approval_message)."',NOW(),'',".intval($_SESSION['id']).")");
+
+    // Keep the ticket's reply counters and "last replier" in step, as a normal staff reply does
+    $sql = "UPDATE `".hesk_dbEscape($hesk_settings['db_pfix'])."tickets` SET `lastreplier`='1', `replierid`=".intval($_SESSION['id']).", `lastchange`=NOW(), `replies`=`replies`+1, `staffreplies`=`staffreplies`+1 ";
+    if ( ! $approved_ticket['firstreplyby'])
+    {
+        $sql .= " , `firstreply`=NOW(), `firstreplyby`=".intval($_SESSION['id'])." ";
+    }
+    $sql .= " WHERE `id`=".intval($approved_ticket['id']);
+    hesk_dbQuery($sql);
+
+    hesk_dbQuery("UPDATE `".hesk_dbEscape($hesk_settings['db_pfix'])."users` SET `replies`=`replies`+1 WHERE `id`=".intval($_SESSION['id']));
+}
+
 // Void any still-pending Telegram approval asks - no point approving something staff
 // already resolved/cancelled directly in the system.
 require(HESK_PATH . 'inc/telegram_functions.inc.php');

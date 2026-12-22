@@ -92,21 +92,11 @@ require_once(HESK_PATH . 'inc/statuses.inc.php');
 // instead of blocking the status change.
 if ( ! strlen($message) && ! $submit_as_customer && ! isset($_POST['save_reply']))
 {
-    // Fixed texts per status name (lowercase); any other "Aprovado ..." gets the generic text
-    $approval_messages = array(
-        'aprovado auditoria' => 'Autorizado!!',
-        'aprovado ddh'       => 'Validado!',
-    );
-
     foreach ($hesk_settings['statuses'] as $id => $data)
     {
-        $status_name = trim($data['name']);
-
-        if (isset($_POST['submit_as-' . $id]) && stripos($status_name, 'Aprovado') === 0)
+        if (isset($_POST['submit_as-' . $id]))
         {
-            $key = strtolower($status_name);
-            $text = isset($approval_messages[$key]) ? $approval_messages[$key] : 'Solicitação aprovada (' . $status_name . ').';
-            $message = hesk_input($text);
+            $message = hesk_input(hesk_get_approval_auto_message($id));
             break;
         }
     }
